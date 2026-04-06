@@ -1,0 +1,47 @@
+id: telnyx-pypi-2026-03
+name: Telnyx Python SDK backdoor — steganographic WAV payload
+severity: critical
+ecosystem: pypi
+
+description: >
+  Part of TeamPCP campaign. Backdoored versions of the Telnyx telephony SDK
+  published to PyPI. Malicious code executed at import time and downloaded a
+  crafted WAV file from attacker C2. The WAV file hid a second-stage payload
+  inside audio frames using steganography — each 16-byte frame contained 8 bytes
+  of XOR-encrypted malware followed by the 8-byte decryption key. Novel delivery
+  mechanism designed to evade static analysis tools.
+
+affected_packages:
+  - name: telnyx
+    malicious_versions: ["4.87.1", "4.87.2"]
+    safe_version: "4.87.0"
+
+indicators:
+  - type: import_time_execution
+    description: Malicious code runs at import time without postinstall hook
+  - type: steganographic_payload
+    description: Second-stage payload hidden inside WAV audio file frames
+  - type: xor_encrypted_payload
+    description: 8-byte XOR encryption per 16-byte audio frame
+
+iocs:
+  c2_ip: "83.142.209.203"
+  c2_port: 8080
+  payload_url: "http://83.142.209[.]203:8080/ringtone.wav"
+  campaign: TeamPCP
+
+exposure_window:
+  start: "2026-03-27T00:00:00Z"
+  end: "2026-03-27T12:00:00Z"
+
+impact:
+  payload_type: credential_stealer + persistent_backdoor
+  delivery_method: steganographic_wav_file
+  linked_campaign: teampcp-campaign-2026-03
+
+references:
+  - https://securitylabs.datadoghq.com/articles/litellm-compromised-pypi-teampcp-supply-chain-campaign/
+  - https://unit42.paloaltonetworks.com/teampcp-supply-chain-attacks/
+
+published: 2026-03-27
+author: phalanx-community

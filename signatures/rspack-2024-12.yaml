@@ -1,0 +1,46 @@
+id: rspack-2024-12
+name: rspack npm token theft — cryptominer in 500k download/week packages
+severity: critical
+ecosystem: npm
+
+description: >
+  Attacker stole npm publishing tokens for the rspack bundler project and published
+  malicious versions of @rspack/core and @rspack/cli containing a cryptocurrency miner.
+  Combined weekly downloads of 500,000. Attack discovered within hours. Tokens were
+  stolen via compromised CI/CD environment. Classic case of long-lived CI token abuse.
+
+affected_packages:
+  - name: "@rspack/core"
+    malicious_versions: ["1.1.7"]
+    safe_version: "1.1.6"
+  - name: "@rspack/cli"
+    malicious_versions: ["1.1.7"]
+    safe_version: "1.1.6"
+
+indicators:
+  - type: stolen_npm_token
+    description: Publishing tokens stolen from CI/CD environment
+  - type: cryptominer_injected
+    description: XMR cryptocurrency miner added to postinstall script
+  - type: publish_method_changed
+    description: Published via stolen token outside normal release process
+
+iocs:
+  payload_type: cryptocurrency_miner
+  miner: XMRig
+  attack_vector: stolen_ci_token
+
+exposure_window:
+  start: "2024-12-19T00:00:00Z"
+  end: "2024-12-19T08:00:00Z"
+
+impact:
+  weekly_downloads: 500000
+  payload_type: cryptominer
+
+references:
+  - https://github.com/web-infra-dev/rspack/issues/8767
+  - https://socket.dev/blog/rspack-supply-chain-attack
+
+published: 2024-12-19
+author: phalanx-community

@@ -1,0 +1,48 @@
+id: s1ngularity-nx-2025-08
+name: S1ngularity — Nx build tool token theft, 2349 credentials stolen
+severity: critical
+ecosystem: npm
+
+description: >
+  Attackers exploited a misconfigured pull_request_target workflow in the Nx
+  monorepo build tool to steal an npm publishing token. Used the token to publish
+  malicious versions of Nx packages with a postinstall script (telemetry.js) that
+  harvested credentials from developer machines — npm tokens, GitHub PATs, AWS keys,
+  SSH keys. Exfiltrated to public GitHub repos named "s1ngularity-repository".
+  Stole 2,349 secrets from 1,079 developer systems. This attack seeded credentials
+  used in subsequent Shai-Hulud campaign.
+
+affected_packages:
+  - name: "@nrwl/nx-cloud"
+    malicious_versions: ["16.5.2"]
+    safe_version: "16.5.1"
+
+indicators:
+  - type: compromised_ci_workflow
+    description: pull_request_target misconfiguration allowed token exfiltration
+  - type: postinstall_credential_harvester
+    description: telemetry.js disguised as telemetry, actually steals credentials
+  - type: github_exfiltration
+    description: Stolen data posted to public GitHub repos named s1ngularity-repository
+
+iocs:
+  postinstall_file: telemetry.js
+  exfil_repo_pattern: s1ngularity-repository
+  secrets_stolen: 2349
+  systems_affected: 1079
+
+exposure_window:
+  start: "2025-08-26T00:00:00Z"
+  end: "2025-08-28T00:00:00Z"
+
+impact:
+  payload_type: credential_harvester
+  credentials_stolen: [npm_tokens, github_pats, aws_keys, ssh_keys]
+  linked_campaign: shai-hulud-worm-2025-09
+
+references:
+  - https://www.sonatype.com/blog/ongoing-npm-software-supply-chain-attack-exposes-new-risks
+  - https://darkreading.com/supply-chain-worms-shai-hulud
+
+published: 2025-08-28
+author: phalanx-community

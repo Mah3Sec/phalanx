@@ -1,0 +1,50 @@
+[Unit]
+Description=chainwatch supply chain attack monitor
+Documentation=https://github.com/chainwatch/chainwatch
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=chainwatch
+Group=chainwatch
+WorkingDirectory=/opt/chainwatch
+
+# Binary location — install with: install -m 755 chainwatch /usr/local/bin/
+ExecStart=/usr/local/bin/chainwatch serve
+
+# Restart automatically if it crashes
+Restart=always
+RestartSec=10s
+
+# Load environment from this file — keep it root-only (chmod 600)
+EnvironmentFile=/etc/chainwatch/chainwatch.env
+
+# ── Security hardening ────────────────────────────────────────────────────
+# Run as non-root
+NoNewPrivileges=yes
+
+# Private /tmp — chainwatch can't see other processes' temp files
+PrivateTmp=yes
+
+# Read-only root filesystem except for explicitly listed paths
+ProtectSystem=strict
+ReadWritePaths=/var/lib/chainwatch /var/log/chainwatch
+
+# Can't access home directories
+ProtectHome=yes
+
+# Network: allow outbound (needs to poll npm/pypi)
+# If you want to restrict to specific IPs, use a firewall rule instead
+
+# Limit file descriptors
+LimitNOFILE=65536
+
+# ── Logging ───────────────────────────────────────────────────────────────
+# Logs go to journald — view with: journalctl -u chainwatch -f
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chainwatch
+
+[Install]
+WantedBy=multi-user.target

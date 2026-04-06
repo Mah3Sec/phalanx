@@ -1,0 +1,91 @@
+id: chalk-debug-2025-09-08
+name: chalk / debug npm account takeover — crypto wallet hijacker
+severity: critical
+ecosystem: npm
+
+description: >
+  Attacker phished maintainer "qix" via fake domain npmjs.help,
+  stealing npm credentials + live TOTP code. Published malicious
+  versions of 18+ packages including chalk, debug, ansi-styles,
+  strip-ansi, color-name, color-convert. Payload hooks window.ethereum
+  and fetch/XHR to silently redirect cryptocurrency transactions to
+  attacker wallets. Affected ~2.6 billion weekly downloads.
+
+affected_packages:
+  - name: chalk
+    malicious_versions: ["5.6.1"]
+    safe_version: "5.4.0"
+  - name: debug
+    malicious_versions: ["4.4.2"]
+    safe_version: "4.4.0"
+  - name: ansi-styles
+    malicious_versions: ["6.2.2"]
+    safe_version: "6.2.1"
+  - name: strip-ansi
+    malicious_versions: ["7.1.2"]
+    safe_version: "7.1.0"
+  - name: color-name
+    malicious_versions: ["1.1.5"]
+    safe_version: "1.1.4"
+  - name: color-convert
+    malicious_versions: ["2.0.2"]
+    safe_version: "2.0.1"
+  - name: supports-color
+    malicious_versions: ["9.4.1"]
+    safe_version: "9.4.0"
+
+indicators:
+  - type: publisher_account_phished
+    phishing_domain: npmjs.help
+    phishing_ip: 185.7.81.108
+
+  - type: obfuscated_code_injected
+    pattern: "const _0x112fa8=_0x180f"
+    description: Standard hex-obfuscated cryptostealer payload
+
+  - type: crypto_wallet_hooks
+    functions:
+      - checkethereumw
+      - stealthProxyControl
+      - runmask
+      - newdlocal
+      - neth
+      - loval
+      - rund
+
+  - type: missing_git_tag
+    description: Malicious versions not present in GitHub tags
+
+iocs:
+  phishing_domain: npmjs.help
+  phishing_ip: 185.7.81.108
+  c2_websocket: websocket-api2.publicvm.com
+  c2_cdn_1: static-mw-host.b-cdn.net
+  c2_cdn_2: img-data-backup.b-cdn.net
+  eth_receiver: "0xFc4a4858bafef54D1b1d7697bfb5c52F4c166976"
+  grep_pattern: checkethereumw
+
+exposure_window:
+  start: "2025-09-08T13:16:00Z"
+  end: "2025-09-08T15:20:00Z"
+  duration_hours: 2
+
+impact:
+  weekly_downloads: 2600000000
+  packages_affected: 18
+  payload_type: crypto_wallet_hijacker
+  targets: [ethereum, bitcoin, solana, tron, litecoin]
+
+attribution:
+  actor: unknown
+  method: maintainer_phishing
+  phishing_domain_registered: "2025-09-05"
+
+references:
+  - https://www.securityalliance.org/news/2025-09-npm-supply-chain
+  - https://semgrep.dev/blog/2025/chalk-debug-and-color-on-npm-compromised-in-new-supply-chain-attack/
+  - https://www.wiz.io/blog/widespread-npm-supply-chain-attack-breaking-down-impact-scope-across-debug-chalk
+  - https://checkmarx.com/zero-post/chalk-and-17-other-npm-packages-compromised-in-supply-chain-attack/
+
+published: 2025-09-08
+author: phalanx-community

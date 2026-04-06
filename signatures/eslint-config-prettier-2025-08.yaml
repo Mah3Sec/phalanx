@@ -1,0 +1,46 @@
+id: eslint-config-prettier-2025-08
+name: eslint-config-prettier account takeover — 14000 dependent packages
+severity: critical
+ecosystem: npm
+
+description: >
+  Attacker phished the eslint-config-prettier maintainer and published a malicious
+  version directly to npm with no GitHub commits or PRs. Over 14,000 packages
+  declared it as a direct dependency (incorrectly as dependency instead of
+  devDependency), causing Dependabot to automatically merge PRs updating to the
+  malicious version without human review. Demonstrates how automated dependency
+  management tools can become attack vectors — Dependabot itself spread the malware.
+
+affected_packages:
+  - name: eslint-config-prettier
+    malicious_versions: ["9.1.1"]
+    safe_version: "9.1.0"
+
+indicators:
+  - type: account_takeover_via_phishing
+    description: Maintainer phished, malicious version published without GitHub commit
+  - type: no_source_commit
+    description: npm publish happened with no corresponding GitHub commit or PR
+  - type: automated_propagation
+    description: Dependabot auto-merged updates spreading the malicious version
+
+iocs:
+  detection_signal: npm_publish_without_git_commit
+  propagation_vector: dependabot_auto_merge
+  dependent_packages: 14000
+
+exposure_window:
+  start: "2025-08-15T00:00:00Z"
+  end: "2025-08-16T00:00:00Z"
+
+impact:
+  direct_dependents: 14000
+  payload_type: credential_stealer
+  propagation: automated_via_dependabot
+
+references:
+  - https://thehackernews.com/2025/08/malicious-pypi-and-npm-packages.html
+  - https://reversinglabs.com/blog/eslint-config-prettier-supply-chain-attack
+
+published: 2025-08-16
+author: phalanx-community

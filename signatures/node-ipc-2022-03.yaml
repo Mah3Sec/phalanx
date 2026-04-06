@@ -1,0 +1,50 @@
+id: node-ipc-2022-03
+name: node-ipc protestware — destructive payload for Russian/Belarusian IPs
+severity: critical
+ecosystem: npm
+
+description: >
+  Maintainer Brandon Nozaki Miller deliberately added destructive code to node-ipc
+  as a political protest against the Russian invasion of Ukraine. The payload checked
+  the victim's IP geolocation and, if Russian or Belarusian, overwrote all files on
+  the machine with a heart emoji. Affected Vue CLI users via peacenotwar dependency.
+  First major "protestware" supply chain attack. Over 1 million weekly downloads.
+
+affected_packages:
+  - name: node-ipc
+    malicious_versions: ["10.1.1", "10.1.2", "11.1.0"]
+    safe_version: "10.1.0"
+  - name: peacenotwar
+    malicious_versions: ["9.1.1", "9.1.2"]
+    safe_version: ""
+
+indicators:
+  - type: deliberate_maintainer_sabotage
+    description: Maintainer intentionally added destructive geolocation-triggered payload
+  - type: malicious_dependency_added
+    package: peacenotwar
+    description: New package added that overwrites files based on IP geolocation
+  - type: ip_geolocation_check
+    description: Fetches victim IP from ipinfo.io to determine target
+
+iocs:
+  malicious_dep: peacenotwar
+  exfil_url: ipinfo.io
+  payload_action: overwrites files with heart emoji for RU/BY IPs
+  grep_pattern: peacenotwar
+
+exposure_window:
+  start: "2022-03-15T00:00:00Z"
+  end: "2022-03-20T00:00:00Z"
+
+impact:
+  weekly_downloads: 1000000
+  payload_type: destructive_protestware
+  affected_framework: Vue CLI
+
+references:
+  - https://snyk.io/blog/peacenotwar-malicious-npm-node-ipc-package-vulnerability/
+  - https://www.bleepingcomputer.com/news/security/big-sabotage-famous-npm-package-deletes-files-to-protest-ukraine-war/
+
+published: 2022-03-16
+author: phalanx-community

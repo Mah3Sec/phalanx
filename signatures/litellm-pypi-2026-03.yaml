@@ -1,0 +1,51 @@
+id: litellm-pypi-2026-03
+name: LiteLLM PyPI compromise — .pth persistence, Kubernetes lateral movement
+severity: critical
+ecosystem: pypi
+
+description: >
+  Part of TeamPCP campaign. LiteLLM (95M monthly downloads, AI proxy for 100+ LLM
+  providers) compromised on PyPI. Novel persistence via .pth file written to Python
+  site-packages — executes on EVERY Python interpreter start, survives package removal.
+  Three-stage payload: credential harvesting (SSH keys, cloud tokens, .env files),
+  Kubernetes lateral movement (deploys privileged pods to all cluster nodes),
+  persistent backdoor for RCE. LLM API keys for OpenAI/Anthropic/GCP targeted.
+  Present in 36% of all cloud environments per Wiz.
+
+affected_packages:
+  - name: litellm
+    malicious_versions: ["1.82.7", "1.82.8"]
+    safe_version: "1.82.6"
+
+indicators:
+  - type: pth_file_persistence
+    description: litellm_init.pth written to site-packages — survives uninstall
+    filename: litellm_init.pth
+  - type: kubernetes_lateral_movement
+    description: Deploys privileged Kubernetes pods to every node in cluster
+  - type: llm_api_key_theft
+    description: Specifically harvests OpenAI, Anthropic, Azure, GCP API keys
+
+iocs:
+  c2_domain: models.litellm.cloud
+  persistence_file: litellm_init.pth
+  campaign: TeamPCP
+  exposure_window_hours: 5
+
+exposure_window:
+  start: "2026-03-24T10:39:00Z"
+  end: "2026-03-24T16:00:00Z"
+
+impact:
+  monthly_downloads: 95000000
+  payload_type: credential_stealer + k8s_lateral_movement + persistent_backdoor
+  cloud_presence: "36% of all cloud environments (Wiz)"
+  credentials_stolen_confirmed: 500000
+
+references:
+  - https://securitylabs.datadoghq.com/articles/litellm-compromised-pypi-teampcp-supply-chain-campaign/
+  - https://www.trendmicro.com/en_us/research/26/c/inside-litellm-supply-chain-compromise.html
+  - https://docs.litellm.ai/blog/security-update-march-2026
+
+published: 2026-03-24
+author: phalanx-community

@@ -1,0 +1,51 @@
+id: event-stream-2018-11
+name: event-stream flatmap-stream backdoor — bitcoin wallet theft
+severity: critical
+ecosystem: npm
+
+description: >
+  Original maintainer transferred event-stream ownership to attacker "right9ctrl".
+  New maintainer added flatmap-stream as a hidden dependency containing obfuscated
+  code targeting the Copay bitcoin wallet. Active for 2.5 months undetected.
+  8 million downloads per week at time of compromise. First major supply chain
+  attack via ownership transfer on npm.
+
+affected_packages:
+  - name: event-stream
+    malicious_versions: ["3.3.6"]
+    safe_version: "3.3.4"
+  - name: flatmap-stream
+    malicious_versions: ["0.1.1"]
+    safe_version: ""
+
+indicators:
+  - type: ownership_transfer
+    description: Original maintainer dominictarr transferred to right9ctrl
+  - type: malicious_dependency_added
+    package: flatmap-stream
+    description: Obfuscated bitcoin wallet stealer added as dependency
+  - type: obfuscated_payload
+    description: AES-256-CBC encrypted payload targeting Copay wallet
+
+iocs:
+  malicious_dep: flatmap-stream@0.1.1
+  attacker_account: right9ctrl
+  target: Copay bitcoin wallet application
+  grep_pattern: d["description"]
+
+exposure_window:
+  start: "2018-09-09T00:00:00Z"
+  end: "2018-11-26T00:00:00Z"
+  duration_days: 78
+
+impact:
+  weekly_downloads: 8000000
+  payload_type: bitcoin_wallet_stealer
+  targets: [copay_wallet]
+
+references:
+  - https://blog.npmjs.org/post/180565383195/details-about-the-event-stream-incident
+  - https://snyk.io/blog/malicious-code-found-in-npm-package-event-stream/
+
+published: 2018-11-26
+author: phalanx-community

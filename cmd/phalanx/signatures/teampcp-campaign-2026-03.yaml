@@ -1,0 +1,66 @@
+id: teampcp-campaign-2026-03
+name: TeamPCP — coordinated attack on Trivy, KICS, LiteLLM, Checkmarx
+severity: critical
+ecosystem: npm
+
+description: >
+  Coordinated supply chain campaign by threat actor "TeamPCP" targeting
+  security and AI tooling. Compromised four widely-used open-source
+  projects in rapid succession during March 2026. Attack followed same
+  playbook as Axios compromise (same period) but attributed separately.
+  Targets chosen strategically: Trivy (vulnerability scanner), KICS
+  (IaC scanner), LiteLLM (AI proxy), Checkmarx (SAST tool) — all
+  security/developer tools with broad CI/CD integration.
+
+affected_packages:
+  - name: trivy
+    ecosystem: github_action
+    compromised: "2026-03-19"
+    notes: 76 Trivy version tags weaponized overnight
+
+  - name: kics
+    ecosystem: github_action
+    compromised: "2026-03-23"
+    notes: Same playbook as Trivy, days later
+
+  - name: litellm
+    ecosystem: pypi
+    compromised: "2026-03"
+
+  - name: checkmarx
+    ecosystem: npm
+    compromised: "2026-03"
+
+indicators:
+  - type: coordinated_multi_package
+    pattern: same_playbook_rapid_succession
+    timeframe: 8 days (March 19-27 2026)
+
+  - type: security_tool_targeting
+    rationale: >
+      Security tools have privileged access to secrets, source code,
+      and CI/CD pipelines. Compromising a scanner gives attacker access
+      to every repo that runs it.
+
+  - type: version_tag_abuse
+    description: Multiple version tags published in short window (76 for Trivy)
+
+iocs:
+  actor: TeamPCP
+  campaign_period: "2026-03-19 to 2026-03-27"
+
+safe_action: >
+  If using Trivy, KICS, LiteLLM, or Checkmarx in CI/CD pipelines,
+  pin to versions published before 2026-03-19 and verify checksums.
+  Audit all secrets accessible to your CI/CD runners during this period.
+
+references:
+  - https://www.sans.org/blog/axios-npm-supply-chain-compromise-malicious-packages-remote-access-trojan/
+  - https://www.stepsecurity.io/blog/axios-compromised-on-npm-malicious-versions-drop-remote-access-trojan
+
+note: >
+  Axios attack (2026-03-31) is tracked separately as axios-2026-03-31.
+  Microsoft assessed Axios as Sapphire Sleet, not TeamPCP.
+
+published: 2026-03-27
+author: phalanx-community

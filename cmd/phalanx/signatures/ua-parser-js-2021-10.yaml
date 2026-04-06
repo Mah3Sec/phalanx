@@ -1,0 +1,46 @@
+id: ua-parser-js-2021-10
+name: ua-parser-js account hijack — cryptominer + password stealer
+severity: critical
+ecosystem: npm
+
+description: >
+  Attacker hijacked the ua-parser-js npm account and published three malicious
+  versions. Payload installed a cryptominer (Linux/Windows) and a password stealer
+  that exfiltrated credentials to a remote server. Library used by Facebook, Microsoft,
+  Apple, Amazon, and thousands of enterprise applications. 8 million weekly downloads.
+  CISA issued advisory. First major compromise of a package used by Big Tech directly.
+
+affected_packages:
+  - name: ua-parser-js
+    malicious_versions: ["0.7.29", "0.8.0", "1.0.0"]
+    safe_version: "0.7.28"
+
+indicators:
+  - type: account_takeover
+    description: npm account credentials stolen, malicious versions published
+  - type: cryptominer_dropped
+    description: XMRig Monero miner installed via preinstall script
+  - type: credential_stealer
+    description: Password stealer targeting browser credentials
+
+iocs:
+  c2_domain: jscdn.info
+  miner_binary: svchost.exe (Windows), sh (Linux)
+  grep_pattern: jscdn
+  preinstall_script: preinstall.js
+
+exposure_window:
+  start: "2021-10-22T00:00:00Z"
+  end: "2021-10-22T12:00:00Z"
+
+impact:
+  weekly_downloads: 8000000
+  payload_type: cryptominer + credential_stealer
+  notable_users: [Facebook, Microsoft, Apple, Amazon]
+
+references:
+  - https://github.com/advisories/GHSA-pjwm-rvh2-c87w
+  - https://www.cisa.gov/news-events/alerts/2021/10/22/malware-discovered-popular-npm-package-ua-parser-js
+
+published: 2021-10-22
+author: phalanx-community

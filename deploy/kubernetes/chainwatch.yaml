@@ -1,0 +1,219 @@
+# phalanx Kubernetes deployment
+# Apply with: kubectl apply -f kubernetes/
+#
+# Prerequisites:
+#   - A PostgreSQL instance (or use the included StatefulSet)
+#   - A Kubernetes secret named 'phalanx-secrets'
+#
+# Create the secret first:
+#   kubectl create secret generic phalanx-secrets \
+#     --from-literal=database-url='postgres://phalanx:password@postgres:5432/phalanx' \
+#     --from-literal=slack-webhook='https://hooks.slack.com/...' \
+#     --namespace=security
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: security
+  labels:
+    app.kubernetes.io/name: phalanx
+
+---
+# ── ConfigMap — non-secret configuration ────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: phalanx-config
+  namespace: security
+data:
+  LISTEN_ADDR: ":8080"
+  POLL_INTERVAL: "60s"
+  ALERT_THRESHOLD: "40"
+  NPM_PACKAGES: "axios,lodash,express,react,react-dom,webpack,typescript,next,vue,angular,moment,chalk"
+  PYPI_PACKAGES: "requests,boto3,django,flask,numpy,pandas,fastapi,sqlalchemy,celery,gunicorn"
+
+---
+# ── Deployment ───────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: phalanx
+  namespace: security
+  labels:
+    app: phalanx
+spec:
+  replicas: 1        # always run exactly 1 — multiple pollers would double-alert
+  selector:
+    matchLabels:
+      app: phalanx
+  strategy:
+    type: Recreate   # not RollingUpdate — we don't want two pollers overlapping
+  template:
+    metadata:
+      labels:
+        app: phalanx
+      annotations:
+        # Force pod restart when configmap changes
+        checksum/config: "{{ include (print $.Template.BasePath '/configmap.yaml') . | sha256sum }}"
+    spec:
+      serviceAccountName: phalanx
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+
+      containers:
+        - name: phalanx
+          image: ghcr.io/phalanx/phalanx:latest
+          imagePullPolicy: Always
+          args: ["serve"]
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+
+          # Load non-secret config from ConfigMap
+          envFrom:
+            - configMapRef:
+                name: phalanx-config
+
+          # Load secrets individually
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: phalanx-secrets
+                  key: database-url
+            - name: SLACK_WEBHOOK
+              valueFrom:
+                secretKeyRef:
+                  name: phalanx-secrets
+                  key: slack-webhook
+                  optional: true
+            - name: WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: phalanx-secrets
+                  key: webhook-url
+                  optional: true
+
+          # Mount community signatures from ConfigMap or git-sync
+          volumeMounts:
+            - name: signatures
+              mountPath: /app/signatures
+              readOnly: true
+
+          # Health checks
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            failureThreshold: 3
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+
+      # Signatures volume — mount from a ConfigMap in small deployments
+      # or use git-sync as an init container for production
+      volumes:
+        - name: signatures
+          configMap:
+            name: phalanx-signatures
+
+      restartPolicy: Always
+
+---
+# ── Service ──────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: phalanx
+  namespace: security
+  labels:
+    app: phalanx
+spec:
+  selector:
+    app: phalanx
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+  type: ClusterIP
+
+---
+# ── ServiceAccount ────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: phalanx
+  namespace: security
+  labels:
+    app: phalanx
+automountServiceAccountToken: false
+
+---
+# ── HorizontalPodAutoscaler — don't scale pollers, but useful for API tier ───
+# (only enable if you split the poller and API into separate deployments)
+# apiVersion: autoscaling/v2
+# kind: HorizontalPodAutoscaler
+# ...
+
+---
+# ── CronJob — daily scan of your lockfiles ───────────────────────────────────
+# This scans your actual package-lock.json / requirements.txt on a schedule
+# rather than watching the whole registry. Use alongside the deployment.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: phalanx-lockfile-scan
+  namespace: security
+spec:
+  schedule: "0 */6 * * *"     # every 6 hours
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: scanner
+              image: ghcr.io/phalanx/phalanx:latest
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  # Scan every package in the lockfile
+                  # In production, mount your lockfile as a volume
+                  echo "axios lodash express" | tr ' ' '\n' | \
+                    xargs -I{} phalanx scan {} --json | \
+                    tee /tmp/scan-results.json
+              env:
+                - name: SLACK_WEBHOOK
+                  valueFrom:
+                    secretKeyRef:
+                      name: phalanx-secrets
+                      key: slack-webhook
+                      optional: true

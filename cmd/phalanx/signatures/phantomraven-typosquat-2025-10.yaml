@@ -1,0 +1,69 @@
+id: phantomraven-typosquat-2025-10
+name: PhantomRaven — 126 typosquat packages with infostealer
+severity: critical
+ecosystem: npm
+
+description: >
+  Campaign published 126 malicious npm packages disguised as popular
+  libraries (react, typescript, discord, zustand, etc.) using typosquatting.
+  Used fake CAPTCHAs and realistic install prompts to avoid suspicion.
+  Deployed 24MB infostealer harvesting system info, browser credentials,
+  SSH keys, crypto wallets via postinstall hooks. Used Remote Dynamic
+  Dependencies (RDD) — fetching payloads from external servers at install
+  time rather than embedding locally, evading static scanners.
+
+affected_package_patterns:
+  - typescriptjs       # typosquat of typescript
+  - react-router-dom.js  # typosquat of react-router-dom
+  - zustand.js         # typosquat of zustand
+  - discordjs          # typosquat of discord.js
+
+indicators:
+  - type: typosquat_name
+    method: appending .js or js suffix to legitimate package name
+    examples:
+      - "typescriptjs → typescript"
+      - "react-router-dom.js → react-router-dom"
+      - "zustand.js → zustand"
+
+  - type: postinstall_hook
+    technique: Remote Dynamic Dependencies (RDD)
+    description: Fetches payload from external server at install time, not embedded
+
+  - type: fake_interaction
+    methods:
+      - fake CAPTCHA prompt during install
+      - realistic installation progress bars
+
+  - type: large_payload
+    size_mb: 24
+    description: 24MB infostealer binary — unusually large for npm package
+
+iocs:
+  exfil_domains:
+    - upload.bullethost.cloud
+    - files.catbox.moe
+  domain_pattern: "*.khabeir.com"
+
+exposure_window:
+  start: "2025-10-10T00:00:00Z"
+  end: "2025-11-06T00:00:00Z"
+
+impact:
+  packages_count: 126
+  downloads_before_removal: 9900
+  payload_type: cross_platform_infostealer
+  targets: [windows, linux, macos]
+  data_stolen: [credentials, ssh_keys, browser_data, crypto_wallets]
+
+detection_tips: >
+  Flag any newly published package whose name ends in .js or js when
+  a legitimate package with the root name exists. Also flag packages
+  with postinstall hooks that fetch from external URLs at install time.
+
+references:
+  - https://hivepro.com/threat-advisory/typosquatted-npm-packages-execute-stealthy-credential-theft-operation/
+  - https://www.lumificyber.com/threat-library/npm-infostealers/
+
+published: 2025-10-10
+author: phalanx-community

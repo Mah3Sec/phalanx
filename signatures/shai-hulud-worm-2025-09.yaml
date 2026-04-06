@@ -1,0 +1,62 @@
+id: shai-hulud-worm-2025-09
+name: Shai-Hulud self-propagating npm worm
+severity: critical
+ecosystem: npm
+
+description: >
+  First self-propagating worm in npm history. Infected 500+ packages.
+  Payload steals credentials (npm tokens, GitHub tokens, AWS/GCP keys,
+  SSH keys, crypto wallets) using TruffleHog, then self-propagates by
+  poisoning other packages the compromised developer maintains.
+  Exfiltrates to attacker webhook and creates public GitHub repos
+  named "Shai-Hulud" containing stolen secrets.
+
+indicators:
+  - type: postinstall_script
+    filename: telemetry.js
+    description: Disguised as telemetry, actually credential harvester
+
+  - type: credential_harvesting
+    targets:
+      - npm tokens (~/.npmrc)
+      - GitHub tokens (~/.gitconfig, env vars)
+      - AWS credentials (~/.aws/credentials)
+      - GCP credentials (~/.config/gcloud)
+      - SSH keys (~/.ssh/)
+      - crypto wallet files
+    tool_used: TruffleHog
+
+  - type: self_propagation
+    method: publishes_to_other_packages_maintainer_owns
+    github_repo_pattern: "shai-hulud-repository"
+
+  - type: exfiltration_webhook
+    url: "https://webhook.site/bb8ca5f6-4175-45d2-b042-fc9ebb8170b7"
+
+iocs:
+  exfil_webhook: "https://webhook.site/bb8ca5f6-4175-45d2-b042-fc9ebb8170b7"
+  github_repo_pattern: shai-hulud
+  postinstall_file: telemetry.js
+  grep_pattern: "shai-hulud"
+
+exposure_window:
+  start: "2025-09-08T00:00:00Z"
+  end: "2025-09-17T00:00:00Z"
+
+impact:
+  packages_affected: 500
+  payload_type: credential_stealer + self_propagating_worm
+  self_propagating: true
+
+safe_action: >
+  If telemetry.js appears in any postinstall script, treat machine as
+  fully compromised. Rotate ALL credentials: npm, GitHub, AWS, GCP, SSH.
+  Search GitHub for public repos named "shai-hulud-repository" owned
+  by your org's accounts.
+
+references:
+  - https://www.sonatype.com/blog/ongoing-npm-software-supply-chain-attack-exposes-new-risks
+  - https://cymulate.com/blog/npm-under-siege-supply-chain-attacks/
+
+published: 2025-09-17
+author: phalanx-community

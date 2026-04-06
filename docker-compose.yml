@@ -1,0 +1,34 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: phalanx
+      POSTGRES_PASSWORD: phalanx
+      POSTGRES_DB: phalanx
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U phalanx"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://phalanx:phalanx@db:5432/phalanx?sslmode=disable
+      LISTEN_ADDR: ":8080"
+      POLL_INTERVAL: "60s"
+      ALERT_THRESHOLD: "40"
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:

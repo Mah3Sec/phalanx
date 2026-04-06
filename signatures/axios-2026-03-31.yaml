@@ -1,0 +1,59 @@
+id: axios-supply-chain-2026-03-31
+name: Axios npm maintainer account compromise
+severity: critical
+ecosystem: npm
+package: axios
+description: >
+  North Korean threat actor Sapphire Sleet compromised the npm account of
+  the primary axios maintainer and published two backdoored versions
+  (1.14.1 and 0.30.4) containing a malicious dependency (plain-crypto-js@4.2.1)
+  that deployed a cross-platform RAT on install.
+
+indicators:
+  - type: publisher_email_changed
+    from_domain: gmail.com
+    to_domain: proton.me
+
+  - type: new_dependency
+    name: plain-crypto-js
+    version_pattern: "4.2.1"
+
+  - type: postinstall_hook
+    script_name: setup.js
+    contains:
+      - sfrclak.com
+      - OrDeR_7077
+
+  - type: missing_git_tag
+    affected_versions:
+      - "1.14.1"
+      - "0.30.4"
+
+  - type: publish_method_changed
+    from: oidc_trusted_publisher
+    to: manual_cli
+
+iocs:
+  c2_domain: sfrclak.com
+  c2_port: 8000
+  c2_ip: 142.11.206.72
+  malicious_package: plain-crypto-js@4.2.1
+  xor_key: OrDeR_7077
+
+safe_versions:
+  - "1.14.0"
+  - "0.30.3"
+
+attribution:
+  actor: Sapphire Sleet
+  country: North Korea
+  campaign: TeamPCP
+
+references:
+  - https://www.elastic.co/security-labs/axios-one-rat-to-rule-them-all
+  - https://www.microsoft.com/en-us/security/blog/2026/04/01/mitigating-the-axios-npm-supply-chain-compromise/
+  - https://snyk.io/blog/axios-npm-package-compromised-supply-chain-attack-delivers-cross-platform/
+  - https://www.stepsecurity.io/blog/axios-compromised-on-npm-malicious-versions-drop-remote-access-trojan
+
+published: 2026-03-31
+author: phalanx-community

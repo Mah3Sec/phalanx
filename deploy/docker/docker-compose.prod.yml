@@ -1,0 +1,79 @@
+version: "3.9"
+
+# Production docker-compose for phalanx
+# Usage:
+#   cp .env.example .env        # fill in your values
+#   docker compose -f docker-compose.prod.yml up -d
+#   docker compose -f docker-compose.prod.yml logs -f phalanx
+
+services:
+
+  # ── PostgreSQL ─────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-phalanx}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-phalanx}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-phalanx}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Don't expose postgres to the outside world in production
+    expose:
+      - "5432"
+
+  # ── Phalanx ────────────────────────────────────────────────────────────
+  phalanx:
+    image: ghcr.io/phalanx/phalanx:latest
+    # Or build locally:
+    # build:
+    #   context: ../..
+    #   dockerfile: Dockerfile
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-phalanx}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-phalanx}?sslmode=disable
+      LISTEN_ADDR: ":8080"
+      POLL_INTERVAL: ${POLL_INTERVAL:-60s}
+      ALERT_THRESHOLD: ${ALERT_THRESHOLD:-40}
+      # Comma-separated list of packages to watch
+      NPM_PACKAGES: ${NPM_PACKAGES:-axios,lodash,express,react,webpack,typescript,next,vue,angular}
+      PYPI_PACKAGES: ${PYPI_PACKAGES:-requests,boto3,django,flask,numpy,pandas,fastapi}
+      # Webhook URL to send alerts to (Slack, Discord, custom)
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
+      SLACK_WEBHOOK: ${SLACK_WEBHOOK:-}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    volumes:
+      # Mount your custom signatures directory
+      - ../../signatures:/app/signatures:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  # ── Watchtower — auto-updates phalanx when new image is pushed ──────────
+  watchtower:
+    image: containrrr/watchtower
+    restart: always
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: --interval 3600 --cleanup phalanx
+    # Checks for new phalanx image every hour and auto-updates
+
+volumes:
+  pgdata:
+    driver: local

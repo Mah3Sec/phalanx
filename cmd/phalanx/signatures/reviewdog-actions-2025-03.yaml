@@ -1,0 +1,47 @@
+id: reviewdog-actions-2025-03
+name: reviewdog GitHub Actions tag poisoning — cascading CI compromise
+severity: critical
+ecosystem: npm
+
+description: >
+  Attacker modified the reviewdog/actions-setup GitHub Action v1 tag to point to
+  a malicious commit dumping CI secrets. This cascaded: tj-actions/changed-files
+  depended on tj-actions/eslint-changed-files which depended on reviewdog.
+  Result: thousands of projects using changed-files had their CI secrets stolen.
+  Classic cascading dependency attack through GitHub Actions ecosystem.
+  changed-files had 23,000+ GitHub stars and was used by tens of thousands of repos.
+
+affected_packages:
+  - name: reviewdog/action-setup
+    malicious_versions: ["v1"]
+    safe_version: "v1@sha256:pin"
+
+indicators:
+  - type: github_action_tag_moved
+    description: v1 tag moved to point to malicious commit
+  - type: cascading_compromise
+    description: Compromise spread through action dependency chain
+  - type: ci_secret_exfiltration
+    description: GITHUB_TOKEN and other secrets dumped from runner environment
+
+iocs:
+  affected_actions:
+    - reviewdog/action-setup@v1
+    - tj-actions/changed-files
+    - tj-actions/eslint-changed-files
+  attack_type: tag_mutation
+
+exposure_window:
+  start: "2025-03-11T00:00:00Z"
+  end: "2025-03-14T00:00:00Z"
+
+impact:
+  affected_repos: tens_of_thousands
+  payload_type: ci_secret_exfiltration
+
+references:
+  - https://blog.trailofbits.com/2025/09/24/supply-chain-attacks-are-exploiting-our-assumptions/
+  - https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
+
+published: 2025-03-14
+author: phalanx-community

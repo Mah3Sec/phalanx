@@ -1,0 +1,52 @@
+id: xz-utils-2024-03
+name: XZ Utils backdoor — SSH authentication bypass (CVE-2024-3094)
+severity: critical
+ecosystem: pypi
+
+description: >
+  Attacker "Jia Tan" spent 2+ years building trust as a legitimate contributor to
+  the XZ Utils compression library before inserting a sophisticated backdoor into
+  the build process. The backdoor was hidden in binary test files and modified
+  liblzma to intercept SSH authentication, allowing the attacker to bypass password
+  authentication on affected Linux systems. Discovered by Microsoft engineer Andres
+  Freund by accident. Caught before wide distribution but nearly reached millions
+  of Linux systems. The most sophisticated long-game supply chain attack ever documented.
+
+affected_packages:
+  - name: xz-utils
+    malicious_versions: ["5.6.0", "5.6.1"]
+    safe_version: "5.4.6"
+
+indicators:
+  - type: long_term_social_engineering
+    description: Attacker spent 2+ years building community trust before inserting backdoor
+  - type: backdoor_in_binary_test_files
+    description: Malicious code hidden in binary test files to evade code review
+  - type: build_system_modification
+    description: Backdoor injected via modified Makefile during build process
+  - type: ssh_interception
+    description: Modified liblzma to intercept RSA_public_decrypt in sshd
+
+iocs:
+  attacker_alias: Jia Tan
+  attacker_email: jiaT75@proton.me
+  cve: CVE-2024-3094
+  cvss: "10.0"
+  affected_distros: [Debian unstable, Fedora 40, openSUSE Tumbleweed]
+
+exposure_window:
+  start: "2024-02-24T00:00:00Z"
+  end: "2024-03-29T00:00:00Z"
+
+impact:
+  payload_type: ssh_authentication_bypass
+  potential_reach: millions of Linux systems
+  discovery: accidental — found by Andres Freund (Microsoft)
+
+references:
+  - https://www.openwall.com/lists/oss-security/2024/03/29/4
+  - https://nvd.nist.gov/vuln/detail/CVE-2024-3094
+  - https://github.com/advisories/GHSA-rxwq-x6h5-x525
+
+published: 2024-03-29
+author: phalanx-community

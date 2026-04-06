@@ -1,0 +1,41 @@
+id: mut8694-roblox-2024-10
+name: MUT-8694 — Roblox developer targeting, Blank Grabber infostealer
+severity: high
+ecosystem: npm
+
+description: >
+  Persistent threat actor MUT-8694 published 18 npm packages and multiple PyPI
+  packages targeting Roblox game developers. npm packages used names referencing
+  Roblox to lure developers. Delivered Blank Grabber (Windows infostealer) and
+  Skuld Stealer (Go-based Discord credential stealer) via postinstall hooks.
+  Exfiltrated via Discord webhooks and Telegram bots. Targets: Roblox cookies,
+  crypto wallets, browser passwords, Telegram sessions, screenshots.
+
+indicators:
+  - type: roblox_themed_package_name
+    description: Package names reference Roblox to target game developers
+  - type: discord_webhook_exfil
+    description: Stolen data sent to Discord webhook for collection
+  - type: telegram_bot_exfil
+    description: Data also exfiltrated via Telegram bot token
+
+iocs:
+  telegram_bot: blvnkbot
+  telegram_token: "bot7546407054:AAGwtti94gRjmoXnuSTcg7u0_qsGj7uoXqo"
+  malware_family: Blank Grabber, Skuld Stealer
+  binary_name: CBLines.exe
+
+exposure_window:
+  start: "2024-10-10T00:00:00Z"
+  end: "2024-11-22T00:00:00Z"
+
+impact:
+  packages_count: 18
+  payload_type: infostealer
+  targets: [roblox_developers, crypto_wallets, browser_credentials]
+
+references:
+  - https://securitylabs.datadoghq.com/articles/mut-8964-an-npm-and-pypi-malicious-campaign-targeting-windows-users/
+
+published: 2024-11-22
+author: phalanx-community

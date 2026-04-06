@@ -1,0 +1,40 @@
+id: solana-pypi-2025-05
+name: Solana key interceptor — monkey-patching PyPI packages
+severity: critical
+ecosystem: pypi
+
+description: >
+  Threat actor "cappership" published 11 PyPI packages between May 4-24, 2025
+  targeting the Solana blockchain ecosystem. Packages used monkey-patching to
+  modify Solana key-generation methods at runtime without touching source code.
+  Every time a Solana keypair was generated, the private key was silently captured
+  and exfiltrated. Packages had polished READMEs linked to fake GitHub repos to
+  appear legitimate. Also stole Python script files from developer systems.
+
+indicators:
+  - type: monkey_patch_key_generation
+    description: Patches Solana keypair generation to intercept private keys
+  - type: fake_legitimacy
+    description: Polished READMEs and GitHub repos to appear trustworthy
+  - type: python_file_exfiltration
+    description: Steals .py script files from developer machine
+
+iocs:
+  attacker_alias: cappership
+  target: Solana private keys
+  method: runtime_monkey_patching
+
+exposure_window:
+  start: "2025-05-04T00:00:00Z"
+  end: "2025-05-24T00:00:00Z"
+
+impact:
+  packages_count: 11
+  payload_type: crypto_key_interceptor
+  targets: [solana_private_keys, python_scripts]
+
+references:
+  - https://thehackernews.com/2025/06/malicious-pypi-npm-and-ruby-packages.html
+
+published: 2025-05-24
+author: phalanx-community
